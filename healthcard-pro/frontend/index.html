@@ -1,0 +1,1240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0a1628">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>HealthCard Pro</title>
+<link rel="manifest" href="manifest.json">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<!-- jsQR for real QR code detection from camera -->
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<style>
+:root {
+  --bg: #0a1628; --bg2: #0f2040; --bg3: #162850;
+  --card: #1a2f5a; --card2: #1f3a6e;
+  --gold: #f0c040; --gold2: #e8a820;
+  --silver: #b8c8e0; --silver2: #8aa0bc;
+  --accent: #4a9eff; --accent2: #2070d0;
+  --success: #30c060; --danger: #e04040; --warn: #f08030;
+  --text: #e8f0ff; --text2: #8aa8c8;
+  --border: rgba(74,158,255,0.2);
+  --shadow: 0 8px 32px rgba(0,0,20,0.6);
+  --r: 14px; --r2: 8px;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+#splash{position:fixed;inset:0;background:var(--bg);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;transition:opacity 0.5s}
+#splash h1{font-family:'Playfair Display',serif;font-size:2.2rem;background:linear-gradient(135deg,var(--gold),var(--accent));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+#splash p{color:var(--text2);font-size:0.9rem}
+.pulse-ring{width:80px;height:80px;border-radius:50%;border:3px solid var(--accent);animation:pulse 1.5s infinite;display:flex;align-items:center;justify-content:center;font-size:2rem}
+@keyframes pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.1);opacity:0.7}}
+#app{display:none;flex-direction:column;height:100vh}
+.top-bar{background:var(--bg2);padding:12px 20px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);flex-shrink:0}
+.top-bar .logo{font-family:'Playfair Display',serif;font-size:1.1rem;background:linear-gradient(135deg,var(--gold),var(--accent));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.role-badge{padding:4px 10px;border-radius:20px;font-size:0.7rem;font-weight:600;text-transform:uppercase;letter-spacing:0.5px}
+.role-badge.marketing{background:linear-gradient(135deg,#ff6b35,#f7231f);color:white}
+.role-badge.counter{background:linear-gradient(135deg,var(--success),#208040);color:white}
+.role-badge.admin{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#0a0a0a}
+.main-content{flex:1;overflow-y:auto;padding:16px}
+.bottom-nav{background:var(--bg2);border-top:1px solid var(--border);display:flex;padding:8px 0 20px;flex-shrink:0}
+.nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;cursor:pointer;border:none;background:none;color:var(--text2);font-size:0.65rem;font-family:'DM Sans',sans-serif;transition:color 0.2s}
+.nav-btn.active{color:var(--accent)}
+.nav-btn svg{width:22px;height:22px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:16px;margin-bottom:12px}
+.card.gold-card{border-color:var(--gold);background:linear-gradient(135deg,#1a2530,#2a1f0a)}
+.card.silver-card{border-color:var(--silver2);background:linear-gradient(135deg,#1a2030,#1a2030)}
+.card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.card-type{padding:3px 10px;border-radius:12px;font-size:0.72rem;font-weight:700;text-transform:uppercase}
+.card-type.gold{background:var(--gold);color:#0a0a0a}
+.card-type.silver{background:var(--silver);color:#0a0a0a}
+.section-title{font-size:1rem;font-weight:600;color:var(--text);margin-bottom:14px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+.form-group{margin-bottom:14px}
+.form-label{display:block;font-size:0.78rem;color:var(--text2);margin-bottom:5px;font-weight:500}
+.form-input,.form-select{width:100%;padding:10px 14px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--r2);color:var(--text);font-family:'DM Sans',sans-serif;font-size:0.9rem;outline:none;transition:border-color 0.2s}
+.form-input:focus,.form-select:focus{border-color:var(--accent)}
+.form-select option{background:var(--bg3)}
+textarea.form-input{resize:vertical;min-height:70px}
+.btn{padding:10px 18px;border-radius:var(--r2);border:none;cursor:pointer;font-family:'DM Sans',sans-serif;font-weight:600;font-size:0.88rem;transition:all 0.2s;display:inline-flex;align-items:center;gap:8px}
+.btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:white}
+.btn-gold{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#0a0a0a}
+.btn-danger{background:linear-gradient(135deg,var(--danger),#c03030);color:white}
+.btn-success{background:linear-gradient(135deg,var(--success),#208040);color:white}
+.btn-ghost{background:transparent;border:1px solid var(--border);color:var(--text2)}
+.btn:active{transform:scale(0.97)}
+.btn-full{width:100%;justify-content:center}
+.type-toggle{display:flex;gap:10px;margin-bottom:16px}
+.type-btn{flex:1;padding:12px;border-radius:var(--r2);border:2px solid var(--border);background:transparent;cursor:pointer;text-align:center;font-family:'DM Sans',sans-serif;font-weight:600;color:var(--text2);transition:all 0.2s;font-size:0.85rem}
+.type-btn.gold.active{border-color:var(--gold);background:rgba(240,192,64,0.15);color:var(--gold)}
+.type-btn.silver.active{border-color:var(--silver);background:rgba(184,200,224,0.15);color:var(--silver)}
+.type-btn.active:not(.gold):not(.silver){border-color:var(--accent);background:rgba(74,158,255,0.15);color:var(--accent)}
+.patient-section{background:var(--bg3);border-radius:var(--r2);padding:12px;margin-bottom:10px;border:1px solid var(--border)}
+.patient-header{display:flex;align-items:center;justify-content:space-between;cursor:pointer}
+.patient-num{font-size:0.78rem;color:var(--text2);font-weight:600}
+.photo-upload{width:56px;height:56px;border-radius:50%;background:var(--bg2);border:2px dashed var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;overflow:hidden;flex-shrink:0}
+.photo-upload img{width:100%;height:100%;object-fit:cover}
+.profile-row{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.usage-bar-wrap{margin-bottom:8px}
+.usage-bar-label{display:flex;justify-content:space-between;font-size:0.75rem;color:var(--text2);margin-bottom:4px}
+.usage-bar{height:6px;background:var(--bg2);border-radius:3px;overflow:hidden}
+.usage-bar-fill{height:100%;border-radius:3px;transition:width 0.5s}
+.usage-bar-fill.opd{background:linear-gradient(90deg,var(--accent),#6ab8ff)}
+.usage-bar-fill.usg{background:linear-gradient(90deg,var(--gold),#f0e060)}
+.status-valid{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:20px;background:rgba(48,192,96,0.2);border:1px solid var(--success);color:var(--success);font-weight:700;font-size:0.85rem}
+.status-invalid{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:20px;background:rgba(224,64,64,0.2);border:1px solid var(--danger);color:var(--danger);font-weight:700;font-size:0.85rem}
+.dot{width:8px;height:8px;border-radius:50%;animation:blink 1.5s infinite}
+.dot.green{background:var(--success)}.dot.red{background:var(--danger)}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.3}}
+.qr-wrap{display:flex;justify-content:center;padding:16px;background:white;border-radius:var(--r);margin:10px 0}
+#scanner-wrap{position:fixed;inset:0;z-index:500;background:#000;display:none;flex-direction:column}
+#scanner-wrap.active{display:flex}
+#scan-video{width:100%;height:100%;object-fit:cover}
+.scan-overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
+.scan-frame{width:220px;height:220px;border:3px solid var(--accent);border-radius:16px;position:relative}
+.scan-frame::before,.scan-frame::after{content:'';position:absolute;width:30px;height:30px;border:4px solid var(--gold)}
+.scan-frame::before{top:-2px;left:-2px;border-right:none;border-bottom:none;border-radius:4px 0 0 0}
+.scan-frame::after{bottom:-2px;right:-2px;border-left:none;border-top:none;border-radius:0 0 4px 0}
+.scan-line{width:200px;height:2px;background:var(--accent);position:absolute;animation:scan-move 2s infinite;box-shadow:0 0 10px var(--accent)}
+@keyframes scan-move{0%{top:10px}100%{top:200px}}
+.scan-close-btn{position:absolute;top:50px;right:20px;width:40px;height:40px;border-radius:50%;background:rgba(0,0,0,0.7);border:1px solid rgba(255,255,255,0.3);color:white;display:flex;align-items:center;justify-content:center;cursor:pointer;pointer-events:all;font-size:1.2rem;z-index:600}
+.tabs{display:flex;gap:8px;margin-bottom:16px;overflow-x:auto;padding-bottom:4px}
+.tab{padding:8px 16px;border-radius:20px;border:1px solid var(--border);background:transparent;color:var(--text2);cursor:pointer;font-family:'DM Sans',sans-serif;font-size:0.82rem;font-weight:500;white-space:nowrap;transition:all 0.2s}
+.tab.active{background:var(--accent);border-color:var(--accent);color:white}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,20,0.85);z-index:800;display:none;align-items:flex-end;padding:0}
+.modal-bg.active{display:flex}
+.modal{background:var(--bg2);border-radius:var(--r) var(--r) 0 0;padding:20px;width:100%;max-height:85vh;overflow-y:auto;animation:slide-up 0.3s ease}
+@keyframes slide-up{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.modal-handle{width:40px;height:4px;background:var(--border);border-radius:2px;margin:0 auto 16px}
+.stat-box{background:var(--bg3);border-radius:var(--r2);padding:14px;text-align:center}
+.stat-num{font-size:1.8rem;font-weight:700;line-height:1}
+.stat-label{font-size:0.72rem;color:var(--text2);margin-top:4px}
+.chip{display:inline-block;padding:3px 8px;border-radius:10px;font-size:0.7rem;font-weight:600}
+.use-log-item{background:var(--bg3);border-radius:var(--r2);padding:10px 12px;margin-bottom:6px;border-left:3px solid var(--accent)}
+.use-log-item.opd{border-left-color:var(--accent)}.use-log-item.usg{border-left-color:var(--gold)}
+.card-list-item{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:14px;margin-bottom:10px;cursor:pointer;transition:border-color 0.2s}
+.card-list-item:active{border-color:var(--accent)}
+.card-list-item .meta{display:flex;gap:8px;align-items:center;margin-top:6px}
+.qr-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;padding:10px}
+.qr-item{background:white;border-radius:8px;padding:12px;text-align:center}
+.qr-item .qr-num{color:#0a0a0a;font-size:0.78rem;font-weight:700;margin-top:6px;font-family:'DM Sans',sans-serif}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+.hidden{display:none!important}
+.flex-center{display:flex;align-items:center;justify-content:center}
+.flex{display:flex;align-items:center}
+.gap8{gap:8px}.mt8{margin-top:8px}.mt12{margin-top:12px}
+.text-sm{font-size:0.82rem;color:var(--text2)}
+.text-xs{font-size:0.72rem;color:var(--text2)}
+.fw600{font-weight:600}.w100{width:100%}
+.p-empty{text-align:center;padding:40px 20px;color:var(--text2)}
+.badge{padding:2px 8px;border-radius:10px;font-size:0.68rem;font-weight:700}
+.badge.valid{background:rgba(48,192,96,0.25);color:var(--success)}
+.badge.expired{background:rgba(224,64,64,0.25);color:var(--danger)}
+.loading{display:flex;align-items:center;justify-content:center;padding:40px;color:var(--text2)}
+.spinner{width:32px;height:32px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin 0.8s linear infinite;margin-right:12px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.toast{position:fixed;bottom:100px;left:50%;transform:translateX(-50%);background:#1a3060;border:1px solid var(--accent);color:var(--text);padding:10px 20px;border-radius:20px;font-size:0.85rem;z-index:2000;display:none;animation:fade-in 0.3s}
+@keyframes fade-in{from{opacity:0;transform:translateX(-50%) translateY(10px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+</style>
+</head>
+<body>
+
+<div id="splash">
+  <div class="pulse-ring">🏥</div>
+  <h1>HealthCard Pro</h1>
+  <p>Hospital Health Card Management System</p>
+</div>
+
+<div id="app">
+  <div class="top-bar">
+    <span class="logo">HealthCard Pro</span>
+    <div style="display:flex;align-items:center;gap:10px">
+      <span id="role-badge" class="role-badge admin">Admin</span>
+      <button class="btn btn-ghost" style="padding:6px 10px;font-size:0.75rem" onclick="showRoleSelect()">Switch</button>
+    </div>
+  </div>
+  <div class="main-content" id="main-content"></div>
+  <div class="bottom-nav" id="bottom-nav"></div>
+</div>
+
+<!-- SCANNER -->
+<div id="scanner-wrap">
+  <video id="scan-video" autoplay playsinline muted></video>
+  <canvas id="scan-canvas" style="display:none"></canvas>
+  <div class="scan-overlay">
+    <div class="scan-frame"><div class="scan-line"></div></div>
+    <p style="color:white;margin-top:20px;font-size:0.85rem">Align QR code within frame</p>
+  </div>
+  <button class="scan-close-btn" onclick="closeScanner()">✕</button>
+</div>
+
+<!-- ROLE MODAL -->
+<div class="modal-bg" id="role-modal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="section-title">Select Role</div>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <button class="btn btn-full" style="background:linear-gradient(135deg,#ff6b35,#f7231f);color:white" onclick="setRole('marketing')">🧑‍💼 Marketing Person</button>
+      <button class="btn btn-full" style="background:linear-gradient(135deg,var(--success),#208040);color:white" onclick="setRole('counter')">🖥️ Counter Person</button>
+      <button class="btn btn-full btn-gold" onclick="setRole('admin')">👑 Admin</button>
+    </div>
+  </div>
+</div>
+
+<!-- GENERAL MODAL -->
+<div class="modal-bg" id="gen-modal">
+  <div class="modal" id="gen-modal-body"><div class="modal-handle"></div></div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── API CONFIG ─────────────────────────────────────────────────────────────
+// In APK: set this to http://YOUR_SERVER_IP:4000
+// For local dev: '' (same origin)
+const API_BASE = window.HCPRO_API || '';
+
+async function api(method, path, body) {
+  const opts = { method, headers: { 'Content-Type': 'application/json' } };
+  if (body) opts.body = JSON.stringify(body);
+  try {
+    const r = await fetch(API_BASE + '/api' + path, opts);
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error || 'Server error');
+    return data;
+  } catch (e) {
+    toast('⚠️ ' + e.message, 3000);
+    throw e;
+  }
+}
+
+async function uploadPhoto(cardId, seq, file) {
+  const fd = new FormData();
+  fd.append('photo', file);
+  const r = await fetch(`${API_BASE}/api/cards/${cardId}/patients/${seq}/photo`, {
+    method: 'POST', body: fd
+  });
+  return r.json();
+}
+
+// ─── TOAST ───────────────────────────────────────────────────────────────────
+let _toastTimer;
+function toast(msg, dur=2000) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.style.display = 'block';
+  clearTimeout(_toastTimer);
+  _toastTimer = setTimeout(() => { el.style.display = 'none'; }, dur);
+}
+
+function loading() {
+  return `<div class="loading"><div class="spinner"></div> Loading...</div>`;
+}
+
+// ─── STATE ───────────────────────────────────────────────────────────────────
+let currentRole = 'admin';
+let currentPage = 'home';
+let scannerStream = null;
+let scanCallback = null;
+let _cardType = 'gold';
+let _selectedService = 'opd';
+let _mService = 'opd';
+let _cachedCards = [];
+
+// ─── ROLE ────────────────────────────────────────────────────────────────────
+function setRole(r) {
+  currentRole = r;
+  closeModal('role-modal');
+  const badge = document.getElementById('role-badge');
+  badge.textContent = r==='marketing'?'Marketing':r==='counter'?'Counter':'Admin';
+  badge.className = 'role-badge ' + r;
+  renderNav(); navigate('home');
+}
+function showRoleSelect(){ document.getElementById('role-modal').classList.add('active'); }
+function closeModal(id){ document.getElementById(id).classList.remove('active'); }
+
+// ─── NAV ─────────────────────────────────────────────────────────────────────
+function renderNav() {
+  const nav = document.getElementById('bottom-nav');
+  const navs = {
+    admin: [
+      {id:'home',icon:homeIcon(),label:'Home'},
+      {id:'cards',icon:cardsIcon(),label:'Cards'},
+      {id:'bulk',icon:bulkIcon(),label:'Bulk QR'},
+      {id:'scan',icon:scanIcon(),label:'Scan'},
+      {id:'reports',icon:reportIcon(),label:'Reports'},
+    ],
+    marketing: [
+      {id:'home',icon:homeIcon(),label:'Home'},
+      {id:'new-card',icon:addIcon(),label:'New Card'},
+      {id:'scan',icon:scanIcon(),label:'Scan Card'},
+      {id:'cards',icon:cardsIcon(),label:'My Cards'},
+    ],
+    counter: [
+      {id:'home',icon:homeIcon(),label:'Home'},
+      {id:'scan',icon:scanIcon(),label:'Verify'},
+      {id:'use',icon:useIcon(),label:'Record Use'},
+      {id:'cards',icon:cardsIcon(),label:'Cards'},
+    ]
+  };
+  const items = navs[currentRole] || navs.admin;
+  nav.innerHTML = items.map(n => `
+    <button class="nav-btn ${currentPage===n.id?'active':''}" onclick="navigate('${n.id}')">
+      ${n.icon}<span>${n.label}</span>
+    </button>`).join('');
+}
+
+function navigate(page) {
+  currentPage = page;
+  if (page === 'scan') { startScan(handleScanResult); return; }
+  renderNav();
+  const content = document.getElementById('main-content');
+  content.innerHTML = '';
+  const pages = { home:renderHome, cards:renderCards, 'new-card':renderNewCard,
+                  bulk:renderBulk, reports:renderReports, use:renderUse };
+  if (pages[page]) pages[page]();
+  else content.innerHTML = `<div class="p-empty"><p>Page: ${page}</p></div>`;
+}
+
+// ─── HOME ─────────────────────────────────────────────────────────────────────
+async function renderHome() {
+  const content = document.getElementById('main-content');
+  content.innerHTML = loading();
+  let stats;
+  try { stats = await api('GET','/stats'); } catch { stats={total:0,gold:0,silver:0,valid:0,opdUsed:0,usgUsed:0,recentLogs:[]}; }
+  const greet = {admin:'Admin Dashboard',marketing:'Marketing Portal',counter:'Counter Terminal'};
+  content.innerHTML = `
+    <div style="margin-bottom:20px">
+      <h2 style="font-family:'Playfair Display',serif;font-size:1.4rem;margin-bottom:4px">${greet[currentRole]||'Dashboard'}</h2>
+      <p class="text-sm">${new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'})}</p>
+    </div>
+    <div class="grid2" style="margin-bottom:16px">
+      <div class="stat-box"><div class="stat-num" style="color:var(--accent)">${stats.total}</div><div class="stat-label">Total Cards</div></div>
+      <div class="stat-box"><div class="stat-num" style="color:var(--success)">${stats.valid}</div><div class="stat-label">Active</div></div>
+      <div class="stat-box"><div class="stat-num" style="color:var(--gold)">${stats.gold}</div><div class="stat-label">Gold Cards</div></div>
+      <div class="stat-box"><div class="stat-num" style="color:var(--silver2)">${stats.silver}</div><div class="stat-label">Silver Cards</div></div>
+    </div>
+    <div class="card" style="margin-bottom:12px">
+      <div class="section-title">Today's Usage</div>
+      <div class="grid2">
+        <div class="stat-box"><div class="stat-num" style="color:var(--accent)">${stats.opdUsed}</div><div class="stat-label">Total OPD Used</div></div>
+        <div class="stat-box"><div class="stat-num" style="color:var(--gold)">${stats.usgUsed}</div><div class="stat-label">Total USG Used</div></div>
+      </div>
+    </div>
+    ${currentRole!=='counter'?`<button class="btn btn-primary btn-full" onclick="navigate('new-card')">➕ Create New Health Card</button>`:''}
+    <button class="btn btn-ghost btn-full mt8" onclick="navigate('scan')" style="margin-top:8px">📷 Scan QR Code</button>
+  `;
+}
+
+// ─── CARDS LIST ───────────────────────────────────────────────────────────────
+async function renderCards() {
+  const content = document.getElementById('main-content');
+  content.innerHTML = loading();
+  try {
+    const cards = await api('GET','/cards');
+    _cachedCards = cards;
+    if (!cards.length) {
+      content.innerHTML = `<div class="p-empty"><p>No health cards yet.</p><button class="btn btn-primary mt12" onclick="navigate('new-card')">Create First Card</button></div>`;
+      return;
+    }
+    content.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+        <div class="section-title" style="margin:0">Health Cards (${cards.length})</div>
+        <input class="form-input" id="card-search" placeholder="Search..." style="width:140px;padding:6px 10px;font-size:0.8rem" oninput="filterCards(this.value,'${JSON.stringify(cards).replace(/'/g,"\\'")}')">
+      </div>
+      <div id="cards-list">
+        ${cards.map(renderCardListItem).join('')}
+      </div>`;
+  } catch {}
+}
+
+function renderCardListItem(c) {
+  const valid = c.isValid;
+  return `<div class="card-list-item" onclick="viewCard('${c.id}')">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <span class="fw600">${c.id}</span>
+      <span class="badge ${valid?'valid':'expired'}">${valid?'VALID':'EXPIRED'}</span>
+    </div>
+    <div class="meta">
+      <span class="card-type ${c.type}">${c.type.toUpperCase()}</span>
+      <span class="text-xs">${c.patients[0]?.name||'—'} ${c.patients.length>1?`+${c.patients.length-1} more`:''}</span>
+    </div>
+    <div class="text-xs mt8">Exp: ${formatDate(c.expiryDate)} · OPD ${c.maxOPD-c.opdUsed}/${c.maxOPD} · USG ${c.maxUSG-c.usgUsed}/${c.maxUSG}</div>
+  </div>`;
+}
+
+function filterCards(q, _) {
+  const cards = _cachedCards.filter(c =>
+    c.id.toLowerCase().includes(q.toLowerCase()) ||
+    c.patients.some(p => p.name.toLowerCase().includes(q.toLowerCase())) ||
+    (c.ayushman||'').toLowerCase().includes(q.toLowerCase())
+  );
+  document.getElementById('cards-list').innerHTML = cards.map(renderCardListItem).join('') || `<div class="p-empty">No results for "${q}"</div>`;
+}
+
+// ─── VIEW CARD ────────────────────────────────────────────────────────────────
+async function viewCard(id) {
+  const content = document.getElementById('main-content');
+  content.innerHTML = loading();
+  try {
+    const card = await api('GET',`/cards/${id}`);
+    const logs = await api('GET',`/cards/${id}/logs`);
+    renderCardDetail(card, logs);
+  } catch {}
+}
+
+function renderCardDetail(card, logs=[]) {
+  const valid = card.isValid;
+  const content = document.getElementById('main-content');
+  content.innerHTML = `
+    <button class="btn btn-ghost" style="margin-bottom:12px" onclick="navigate('cards')">← Back</button>
+    <div class="card ${card.type}-card" style="margin-bottom:12px">
+      <div class="card-header">
+        <div>
+          <div class="fw600" style="font-size:1.1rem">${card.id}</div>
+          <div class="text-xs mt8">Ayushman: ${card.ayushman||'—'}</div>
+        </div>
+        <div style="text-align:right">
+          <span class="card-type ${card.type}">${card.type.toUpperCase()}</span><br>
+          <span class="${valid?'status-valid':'status-invalid'}" style="margin-top:8px;display:inline-flex">
+            <span class="dot ${valid?'green':'red'}"></span>
+            ${valid?'VALID':'EXPIRED'}
+          </span>
+        </div>
+      </div>
+      <div class="text-sm">Valid until: <strong>${formatDate(card.expiryDate)}</strong></div>
+    </div>
+
+    <div class="card" style="margin-bottom:12px">
+      <div class="section-title">Usage Status</div>
+      <div class="usage-bar-wrap">
+        <div class="usage-bar-label"><span>OPD</span><span>${card.opdUsed}/${card.maxOPD} used</span></div>
+        <div class="usage-bar"><div class="usage-bar-fill opd" style="width:${Math.min(100,card.opdUsed/card.maxOPD*100)}%"></div></div>
+      </div>
+      <div class="usage-bar-wrap" style="margin-top:10px">
+        <div class="usage-bar-label"><span>USG</span><span>${card.usgUsed}/${card.maxUSG} used</span></div>
+        <div class="usage-bar"><div class="usage-bar-fill usg" style="width:${Math.min(100,card.usgUsed/card.maxUSG*100)}%"></div></div>
+      </div>
+      <div class="grid2" style="margin-top:14px">
+        <div class="stat-box"><div class="stat-num" style="color:var(--success)">${card.maxOPD-card.opdUsed}</div><div class="stat-label">OPD Left</div></div>
+        <div class="stat-box"><div class="stat-num" style="color:var(--gold)">${card.maxUSG-card.usgUsed}</div><div class="stat-label">USG Left</div></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:12px">
+      <div class="section-title">Patients (${card.patients.length})</div>
+      ${card.patients.map((p,i)=>`
+        <div class="patient-section" style="margin-bottom:8px">
+          <div class="profile-row">
+            ${p.photoUrl
+              ? `<div class="photo-upload"><img src="${API_BASE+p.photoUrl}" style="width:100%;height:100%;object-fit:cover;border-radius:50%"></div>`
+              : `<div class="photo-upload" style="font-size:1.5rem">${p.gender==='Female'?'👩':'👨'}</div>`}
+            <div style="flex:1">
+              <div class="fw600">${p.name}</div>
+              <div class="text-xs">${p.age||'?'} yrs · ${p.gender}</div>
+              <div class="text-xs">${p.phone||''}</div>
+            </div>
+            ${(currentRole==='marketing'||currentRole==='admin')?`
+              <label class="btn btn-ghost" style="padding:6px 10px;font-size:0.72rem;cursor:pointer">
+                📷 Photo<input type="file" accept="image/*" style="display:none" onchange="uploadPatientPhoto('${card.id}',${i},this)">
+              </label>`:''}
+          </div>
+          <div class="text-xs" style="margin-top:4px">📍 ${p.address||'—'}</div>
+          <div style="display:flex;align-items:center;gap:8px;margin-top:6px">
+            <span class="text-xs">UHID:</span>
+            ${(currentRole==='marketing'||currentRole==='admin')?
+              `<input class="form-input" style="padding:4px 8px;font-size:0.78rem;flex:1" value="${p.uhid||''}" placeholder="Enter UHID" onchange="updateUHID('${card.id}',${i},this.value)">`
+              :`<span class="text-xs fw600">${p.uhid||'Not assigned'}</span>`}
+          </div>
+        </div>`).join('')}
+    </div>
+
+    <div class="card" style="margin-bottom:12px">
+      <div class="section-title">QR Code</div>
+      <div class="qr-wrap" id="qr-view-${card.id}"></div>
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <button class="btn btn-ghost" style="flex:1" onclick="downloadCardQR('${card.id}')">⬇ Download</button>
+        <a href="${card.termsUrl||'#'}" target="_blank" class="btn btn-ghost" style="flex:1;text-align:center;text-decoration:none">📄 T&C PDF</a>
+      </div>
+    </div>
+
+    ${logs.length?`<div class="card" style="margin-bottom:12px">
+      <div class="section-title">Usage History</div>
+      ${logs.slice(0,10).map(l=>`
+        <div class="use-log-item ${l.service_type}">
+          <div style="display:flex;justify-content:space-between">
+            <span class="fw600">${l.service_type.toUpperCase()} × ${l.count}</span>
+            <span class="text-xs">${formatDate(l.log_date)}</span>
+          </div>
+          <div class="text-xs">Patient: ${l.patient_name||'—'} · By: ${l.done_by||'—'}</div>
+        </div>`).join('')}
+    </div>`:''}
+
+    ${valid&&currentRole!=='marketing'?`<button class="btn btn-success btn-full" onclick="openRecordUse('${card.id}')" style="margin-bottom:12px">📝 Record OPD / USG Use</button>`:''}
+    ${currentRole==='admin'?`<button class="btn btn-danger btn-full" onclick="deleteCard('${card.id}')" style="margin-bottom:12px">🗑️ Delete Card</button>`:''}
+  `;
+
+  setTimeout(() => {
+    const el = document.getElementById('qr-view-'+card.id);
+    if (el) new QRCode(el, { text:buildQRData(card), width:180, height:180,
+      colorDark:'#0a1628', colorLight:'#ffffff', correctLevel:QRCode.CorrectLevel.M });
+  }, 100);
+}
+
+async function updateUHID(cardId, seq, val) {
+  try {
+    await api('PATCH',`/cards/${cardId}/patients/${seq}/uhid`, { uhid: val });
+    toast('✅ UHID saved');
+  } catch {}
+}
+
+async function uploadPatientPhoto(cardId, seq, input) {
+  const file = input.files[0]; if (!file) return;
+  try {
+    const res = await uploadPhoto(cardId, seq, file);
+    toast('✅ Photo uploaded');
+    // Refresh the card view
+    viewCard(cardId);
+  } catch {}
+}
+
+async function deleteCard(id) {
+  if (!confirm(`Delete card ${id}? This cannot be undone.`)) return;
+  await api('DELETE',`/cards/${id}`);
+  toast('🗑️ Card deleted');
+  navigate('cards');
+}
+
+// ─── NEW CARD ────────────────────────────────────────────────────────────────
+async function renderNewCard() {
+  let counterVal = 1000;
+  try { const c = await api('GET','/counter'); counterVal = c.value; } catch {}
+
+  const content = document.getElementById('main-content');
+  content.innerHTML = `
+    <div class="section-title">${window._bulkCardId?'Activate Bulk Card: '+window._bulkCardId:'New Health Card'}</div>
+    ${window._bulkCardId?`<div class="card" style="border-color:var(--warn);margin-bottom:12px">
+      <p class="text-sm">📦 Activating pre-generated QR Card: <strong>${window._bulkCardId}</strong> (${window._bulkType||'gold'})</p>
+    </div>`:''}
+    <div class="card">
+      <div class="form-group">
+        <div class="form-label">Ayushman Number</div>
+        <input class="form-input" id="ayushman" placeholder="Ayushman Health ID">
+      </div>
+      <div class="form-group">
+        <div class="form-label">Card Type</div>
+        <div class="type-toggle">
+          <button class="type-btn gold active" id="btn-gold" onclick="selectType('gold')">🥇 Gold Card<br><small>4 USG + 10 OPD · 4 Patients</small></button>
+          <button class="type-btn silver" id="btn-silver" onclick="selectType('silver')">🥈 Silver Card<br><small>4 USG + 4 OPD · 2 Patients</small></button>
+        </div>
+      </div>
+    </div>
+    <div id="patients-section"></div>
+    <div class="card">
+      <div class="form-group">
+        <div class="form-label">Valid Upto Date</div>
+        <input class="form-input" id="valid-date" type="date" value="${getNextYear()}">
+      </div>
+      <div class="grid2">
+        <div class="form-group">
+          <div class="form-label">Max OPD</div>
+          <input class="form-input" id="max-opd" type="number" value="10">
+        </div>
+        <div class="form-group">
+          <div class="form-label">Max USG</div>
+          <input class="form-input" id="max-usg" type="number" value="4">
+        </div>
+      </div>
+    </div>
+    <button class="btn btn-primary btn-full" onclick="saveNewCard()" style="margin-bottom:20px">💾 Save & Generate QR</button>
+  `;
+  selectType('gold');
+}
+
+function selectType(type) {
+  _cardType = type;
+  document.querySelectorAll('.type-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('btn-'+type).classList.add('active');
+  document.getElementById('max-opd').value = type==='gold'?10:4;
+  renderPatientForms(type==='gold'?4:2);
+}
+
+let _photoFiles = {};
+function renderPatientForms(count) {
+  _photoFiles = {};
+  const sec = document.getElementById('patients-section');
+  let html = '';
+  for (let i=0; i<count; i++) {
+    html += `<div class="card patient-section" id="patient-${i}">
+      <div class="patient-header" onclick="togglePatient(${i})">
+        <span class="patient-num">Patient ${i+1} ${i===0?'(Primary)':''}</span>
+        <span id="ptoggle-${i}">▼</span>
+      </div>
+      <div id="pform-${i}" style="margin-top:12px">
+        <div class="profile-row">
+          <div class="photo-upload" id="photo-${i}" onclick="document.getElementById('file-${i}').click()">
+            <img id="photo-img-${i}" src="" style="display:none;width:100%;height:100%;object-fit:cover;border-radius:50%">
+            <span id="photo-icon-${i}">📷</span>
+          </div>
+          <div style="flex:1">
+            <div class="form-group" style="margin-bottom:8px">
+              <div class="form-label">Full Name</div>
+              <input class="form-input" id="p${i}-name" placeholder="Patient Name">
+            </div>
+          </div>
+        </div>
+        <div class="grid2">
+          <div class="form-group">
+            <div class="form-label">Age</div>
+            <input class="form-input" id="p${i}-age" type="number" placeholder="Age">
+          </div>
+          <div class="form-group">
+            <div class="form-label">Gender</div>
+            <select class="form-select" id="p${i}-gender">
+              <option>Male</option><option>Female</option><option>Other</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <div class="form-label">Address</div>
+          <textarea class="form-input" id="p${i}-address" rows="2" placeholder="Full Address"></textarea>
+        </div>
+        <div class="grid2">
+          <div class="form-group">
+            <div class="form-label">UHID Number</div>
+            <input class="form-input" id="p${i}-uhid" placeholder="(can add later)">
+          </div>
+          <div class="form-group">
+            <div class="form-label">Phone</div>
+            <input class="form-input" id="p${i}-phone" type="tel" placeholder="Mobile">
+          </div>
+        </div>
+        <input type="file" id="file-${i}" accept="image/*" style="display:none" onchange="handlePhotoSelect(${i},this)">
+      </div>
+    </div>`;
+  }
+  sec.innerHTML = html;
+}
+
+function togglePatient(i) {
+  const form = document.getElementById('pform-'+i);
+  const tog = document.getElementById('ptoggle-'+i);
+  const hidden = form.style.display==='none';
+  form.style.display = hidden?'block':'none';
+  tog.textContent = hidden?'▼':'▶';
+}
+
+function handlePhotoSelect(i, inp) {
+  const file = inp.files[0]; if (!file) return;
+  _photoFiles[i] = file;
+  const reader = new FileReader();
+  reader.onload = e => {
+    document.getElementById('photo-img-'+i).src = e.target.result;
+    document.getElementById('photo-img-'+i).style.display = 'block';
+    document.getElementById('photo-icon-'+i).style.display = 'none';
+  };
+  reader.readAsDataURL(file);
+}
+
+async function saveNewCard() {
+  const ayushman = document.getElementById('ayushman').value.trim();
+  const validDate = document.getElementById('valid-date').value;
+  const maxOPD = parseInt(document.getElementById('max-opd').value)||(_cardType==='gold'?10:4);
+  const maxUSG = parseInt(document.getElementById('max-usg').value)||4;
+  const maxPts = _cardType==='gold'?4:2;
+  const patients = [];
+
+  for (let i=0; i<maxPts; i++) {
+    const name = document.getElementById(`p${i}-name`)?.value.trim();
+    if (name) {
+      patients.push({
+        name,
+        age: document.getElementById(`p${i}-age`)?.value||'',
+        gender: document.getElementById(`p${i}-gender`)?.value||'Male',
+        address: document.getElementById(`p${i}-address`)?.value||'',
+        uhid: document.getElementById(`p${i}-uhid`)?.value||'',
+        phone: document.getElementById(`p${i}-phone`)?.value||''
+      });
+    }
+  }
+  if (!patients.length) { toast('⚠️ Add at least one patient'); return; }
+
+  try {
+    let card;
+    if (window._bulkCardId) {
+      // Activate existing bulk card
+      card = await api('POST',`/bulk/activate/${window._bulkCardId}`,{ ayushman, patients });
+      window._bulkCardId = null; window._bulkType = null;
+    } else {
+      card = await api('POST','/cards',{ ayushman, type:_cardType, patients, expiryDate:validDate, maxOPD, maxUSG });
+    }
+
+    // Upload photos after card creation
+    for (const [seq, file] of Object.entries(_photoFiles)) {
+      try { await uploadPhoto(card.id, parseInt(seq), file); } catch {}
+    }
+
+    showCardCreated(card);
+  } catch {}
+}
+
+function showCardCreated(card) {
+  const content = document.getElementById('main-content');
+  content.innerHTML = `
+    <div style="text-align:center;padding:20px 0">
+      <div style="font-size:3rem;margin-bottom:8px">✅</div>
+      <h2 style="font-family:'Playfair Display',serif">Card Created!</h2>
+      <p class="text-sm mt8">${card.id}</p>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <span class="fw600">${card.id}</span>
+        <span class="card-type ${card.type}">${card.type.toUpperCase()}</span>
+      </div>
+      <div class="qr-wrap" id="qr-created"></div>
+      <div class="text-xs" style="text-align:center;margin-top:4px">Scan to view card details</div>
+    </div>
+    <div class="grid2" style="margin-bottom:16px">
+      <button class="btn btn-ghost" onclick="downloadCardQREl('qr-created','${card.id}')">⬇ Download QR</button>
+      <button class="btn btn-primary" onclick="viewCard('${card.id}')">View Card</button>
+    </div>
+    <button class="btn btn-ghost btn-full" onclick="navigate('new-card')">➕ Create Another</button>
+  `;
+  new QRCode(document.getElementById('qr-created'), {
+    text:buildQRData(card), width:180, height:180,
+    colorDark:'#0a1628', colorLight:'#ffffff', correctLevel:QRCode.CorrectLevel.M
+  });
+}
+
+function buildQRData(card) {
+  return JSON.stringify({
+    id: card.id, type: card.type, ayushman: card.ayushman,
+    patients: card.patients.map(p=>({name:p.name,age:p.age})),
+    expiry: card.expiryDate, maxOPD: card.maxOPD, maxUSG: card.maxUSG,
+    opdUsed: card.opdUsed, usgUsed: card.usgUsed,
+    terms: card.termsUrl, ts: Date.now()
+  });
+}
+
+// ─── BULK QR ──────────────────────────────────────────────────────────────────
+async function renderBulk() {
+  const content = document.getElementById('main-content');
+  let counterVal = 1000;
+  try { const c = await api('GET','/counter'); counterVal = c.value; } catch {}
+
+  content.innerHTML = `
+    <div class="section-title">Bulk QR Code Generator</div>
+    <div class="card">
+      <div class="form-group">
+        <div class="form-label">Number of QR Codes (max 500)</div>
+        <input class="form-input" id="bulk-count" type="number" value="10" min="1" max="500">
+      </div>
+      <div class="form-group">
+        <div class="form-label">Card Type</div>
+        <select class="form-select" id="bulk-type">
+          <option value="gold">🥇 Gold (10 OPD + 4 USG, 4 patients)</option>
+          <option value="silver">🥈 Silver (4 OPD + 4 USG, 2 patients)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <div class="form-label">Batch Name (optional)</div>
+        <input class="form-input" id="bulk-name" placeholder="e.g. January 2025 Batch">
+      </div>
+      <button class="btn btn-gold btn-full mt12" onclick="generateBulkQR()">🖨️ Generate QR Codes</button>
+    </div>
+    <div id="bulk-result"></div>
+    <div id="bulk-batches"></div>
+  `;
+  loadBulkBatches();
+}
+
+async function loadBulkBatches() {
+  try {
+    const batches = await api('GET','/bulk/batches');
+    if (!batches.length) return;
+    document.getElementById('bulk-batches').innerHTML = `
+      <div class="card">
+        <div class="section-title">Previous Batches</div>
+        ${batches.map(b=>`<div class="use-log-item">
+          <div style="display:flex;justify-content:space-between">
+            <span class="fw600">${b.batch_name}</span>
+            <span class="text-xs">${formatDate(b.created_at)}</span>
+          </div>
+          <div class="text-xs">${b.card_type.toUpperCase()} · HC${b.start_num}–HC${b.end_num} (${b.end_num-b.start_num+1} cards)</div>
+        </div>`).join('')}
+      </div>`;
+  } catch {}
+}
+
+async function generateBulkQR() {
+  const count = parseInt(document.getElementById('bulk-count').value)||10;
+  const cardType = document.getElementById('bulk-type').value;
+  const batchName = document.getElementById('bulk-name').value.trim() || `Batch-${new Date().toLocaleDateString('en-IN')}`;
+
+  const result = document.getElementById('bulk-result');
+  result.innerHTML = loading();
+
+  try {
+    const data = await api('POST','/bulk/generate',{ count, cardType, batchName });
+    window._bulkQRData = data.cards;
+
+    result.innerHTML = `
+      <div class="card">
+        <div class="section-title">✅ Generated ${data.generated} QR Codes</div>
+        <p class="text-sm" style="margin-bottom:12px">Cards: ${data.cards[0]?.id} to ${data.cards[data.cards.length-1]?.id}</p>
+        <div style="display:flex;gap:8px;margin-bottom:12px">
+          <button class="btn btn-gold" onclick="downloadAllQR()">⬇ Download ZIP</button>
+          <button class="btn btn-ghost" onclick="printQRCodes()">🖨️ Print</button>
+        </div>
+        <div class="qr-grid" id="bulk-qr-grid" style="background:#f5f5f5;border-radius:8px;padding:8px"></div>
+      </div>`;
+
+    const grid = document.getElementById('bulk-qr-grid');
+    data.cards.forEach((c, i) => {
+      const div = document.createElement('div');
+      div.className = 'qr-item';
+      div.id = 'bqr-'+i;
+      div.innerHTML = `<div id="bqrcode-${i}"></div><div class="qr-num">${c.id}<br><small>${c.type.toUpperCase()}</small></div>`;
+      grid.appendChild(div);
+      setTimeout(() => {
+        new QRCode(document.getElementById('bqrcode-'+i),{
+          text: JSON.stringify({id:c.id, type:c.type, bulk:true, ts:Date.now()}),
+          width:90, height:90, colorDark:'#0a1628', colorLight:'#ffffff', correctLevel:QRCode.CorrectLevel.L
+        });
+      }, i*30);
+    });
+
+    loadBulkBatches();
+  } catch {}
+}
+
+async function downloadAllQR() {
+  if (!window._bulkQRData?.length) { toast('Generate QR codes first'); return; }
+  toast('📦 Preparing ZIP...');
+  const zip = new JSZip();
+  const folder = zip.folder('HealthCard-QR-Codes');
+
+  for (let i=0; i<window._bulkQRData.length; i++) {
+    const c = window._bulkQRData[i];
+    const el = document.getElementById('bqrcode-'+i);
+    if (!el) continue;
+    const img = el.querySelector('img')||el.querySelector('canvas');
+    if (!img) continue;
+    let dataUrl;
+    if (img.tagName==='CANVAS') dataUrl = img.toDataURL('image/png');
+    else { dataUrl = img.src; }
+    const b64 = dataUrl.split(',')[1];
+    if (b64) folder.file(`${c.id}.png`, b64, { base64:true });
+  }
+
+  const blob = await zip.generateAsync({type:'blob'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'HealthCard-QR-Codes.zip';
+  document.body.appendChild(a); a.click();
+  document.body.removeChild(a);
+  toast('✅ ZIP downloaded!');
+}
+
+function printQRCodes(){ window.print(); }
+
+function downloadCardQR(id) {
+  const el = document.getElementById('qr-view-'+id);
+  downloadCardQREl('qr-view-'+id, id);
+}
+
+function downloadCardQREl(wrapperId, filename) {
+  const wrap = document.getElementById(wrapperId);
+  if (!wrap) return;
+  const img = wrap.querySelector('img')||wrap.querySelector('canvas');
+  if (!img) return;
+  const a = document.createElement('a');
+  a.href = img.tagName==='CANVAS'?img.toDataURL('image/png'):img.src;
+  a.download = `${filename}-QR.png`;
+  a.click();
+}
+
+// ─── SCAN / VERIFY ────────────────────────────────────────────────────────────
+let _scanInterval;
+function startScan(callback) {
+  scanCallback = callback;
+  document.getElementById('scanner-wrap').classList.add('active');
+  if (navigator.mediaDevices?.getUserMedia) {
+    navigator.mediaDevices.getUserMedia({ video:{ facingMode:'environment' } })
+      .then(stream => {
+        scannerStream = stream;
+        document.getElementById('scan-video').srcObject = stream;
+        startQRDetection();
+      })
+      .catch(() => { toast('📷 Camera not available — manual entry'); closeScanner(); showManualEntry(); });
+  } else {
+    closeScanner(); showManualEntry();
+  }
+}
+
+function startQRDetection() {
+  const video = document.getElementById('scan-video');
+  const canvas = document.getElementById('scan-canvas');
+  const ctx = canvas.getContext('2d');
+  _scanInterval = setInterval(() => {
+    if (video.readyState !== video.HAVE_ENOUGH_DATA) return;
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    ctx.drawImage(video, 0, 0);
+    const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const code = jsQR(imageData.data, imageData.width, imageData.height, {
+      inversionAttempts: 'dontInvert'
+    });
+    if (code) {
+      clearInterval(_scanInterval);
+      closeScanner();
+      if (scanCallback) scanCallback(code.data);
+    }
+  }, 200);
+}
+
+function closeScanner() {
+  document.getElementById('scanner-wrap').classList.remove('active');
+  if (scannerStream) { scannerStream.getTracks().forEach(t=>t.stop()); scannerStream=null; }
+  if (_scanInterval) { clearInterval(_scanInterval); _scanInterval=null; }
+}
+
+function showManualEntry() {
+  currentPage = 'manual-scan';
+  renderNav();
+  document.getElementById('main-content').innerHTML = `
+    <div class="section-title">Manual Card Entry</div>
+    <div class="card">
+      <div class="form-group">
+        <div class="form-label">Card ID (e.g. HC1001)</div>
+        <input class="form-input" id="manual-id" placeholder="HC1001" autofocus>
+      </div>
+      <button class="btn btn-primary btn-full" onclick="manualVerify()">🔍 Verify Card</button>
+    </div>
+  `;
+}
+
+async function manualVerify() {
+  const id = document.getElementById('manual-id').value.trim().toUpperCase();
+  if (!id) return;
+  await handleScanResult(JSON.stringify({ id }));
+}
+
+async function handleScanResult(data) {
+  currentPage = 'scan-result';
+  renderNav();
+  const content = document.getElementById('main-content');
+  content.innerHTML = loading();
+
+  try {
+    const result = await api('POST','/verify',{ qrData: data });
+    if (result.valid && result.card) {
+      showScanResult(result.card, result.scanTimestamp);
+    } else if (result.isBulk) {
+      content.innerHTML = `
+        <div class="card" style="border-color:var(--warn)">
+          <div style="text-align:center;padding:20px">
+            <div style="font-size:3rem">📦</div>
+            <h3 style="margin:12px 0">Pre-generated Card</h3>
+            <p class="text-sm">ID: ${result.cardId}</p>
+            <p class="text-xs mt8">This bulk card has not been activated yet. Please fill patient details.</p>
+            <button class="btn btn-primary btn-full mt12" onclick="activateBulk('${result.cardId}')">📝 Fill Patient Details</button>
+          </div>
+        </div>`;
+    } else {
+      content.innerHTML = `
+        <div class="card" style="border-color:var(--danger)">
+          <div style="text-align:center;padding:20px">
+            <div style="font-size:3rem">❌</div>
+            <h3 style="margin:12px 0">${result.reason||'Invalid Card'}</h3>
+            <p class="text-sm">Card ID: ${result.cardId||'Unknown'}</p>
+          </div>
+        </div>
+        <button class="btn btn-ghost btn-full mt8" onclick="navigate('scan')">📷 Scan Another</button>`;
+    }
+  } catch (e) {
+    content.innerHTML = `<div class="p-empty"><p>Scan failed: ${e.message}</p></div>`;
+  }
+}
+
+function showScanResult(card, scanTime) {
+  const valid = card.isValid;
+  const content = document.getElementById('main-content');
+  content.innerHTML = `
+    <div class="card ${valid?'':''}">
+      <div style="text-align:center;padding:16px 0">
+        <div class="${valid?'status-valid':'status-invalid'}" style="font-size:1.1rem;padding:12px 24px">
+          <span class="dot ${valid?'green':'red'}"></span>
+          ${valid?'✅ CARD IS VALID':'❌ CARD IS INVALID / EXPIRED'}
+        </div>
+        ${scanTime?`<div class="text-xs mt8">Scanned: ${new Date(scanTime).toLocaleTimeString()}</div>`:''}
+      </div>
+      ${!valid?`<div style="text-align:center;color:var(--danger);font-size:0.85rem">Expired on ${formatDate(card.expiryDate)}</div>`:''}
+    </div>
+
+    <div class="card ${card.type}-card" style="margin-bottom:12px">
+      <div class="card-header">
+        <div><div class="fw600">${card.id}</div><div class="text-xs">Ayushman: ${card.ayushman||'—'}</div></div>
+        <span class="card-type ${card.type}">${card.type.toUpperCase()}</span>
+      </div>
+      <div class="text-sm">Valid Until: <strong>${formatDate(card.expiryDate)}</strong></div>
+    </div>
+
+    <div class="card" style="margin-bottom:12px">
+      <div class="section-title">Usage Status</div>
+      <div class="grid2" style="margin-bottom:12px">
+        <div class="stat-box"><div class="stat-num" style="color:var(--accent)">${card.maxOPD-card.opdUsed}</div><div class="stat-label">OPD Remaining</div></div>
+        <div class="stat-box"><div class="stat-num" style="color:var(--gold)">${card.maxUSG-card.usgUsed}</div><div class="stat-label">USG Remaining</div></div>
+      </div>
+      <div class="usage-bar-wrap">
+        <div class="usage-bar-label"><span>OPD ${card.opdUsed}/${card.maxOPD}</span></div>
+        <div class="usage-bar"><div class="usage-bar-fill opd" style="width:${Math.min(100,card.opdUsed/card.maxOPD*100)}%"></div></div>
+      </div>
+      <div class="usage-bar-wrap" style="margin-top:8px">
+        <div class="usage-bar-label"><span>USG ${card.usgUsed}/${card.maxUSG}</span></div>
+        <div class="usage-bar"><div class="usage-bar-fill usg" style="width:${Math.min(100,card.usgUsed/card.maxUSG*100)}%"></div></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:12px">
+      <div class="section-title">Patients</div>
+      ${card.patients.map(p=>`<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)">
+        <div style="width:36px;height:36px;border-radius:50%;background:var(--bg3);display:flex;align-items:center;justify-content:center;font-size:1.2rem">${p.gender==='Female'?'👩':'👨'}</div>
+        <div><div class="fw600 text-sm">${p.name}</div><div class="text-xs">${p.age||'?'} yrs · UHID: ${p.uhid||'—'}</div></div>
+      </div>`).join('')}
+    </div>
+
+    ${valid&&currentRole!=='marketing'?`<button class="btn btn-success btn-full" onclick="openRecordUse('${card.id}')" style="margin-bottom:12px">📝 Record OPD / USG Use</button>`:''}
+    ${card.termsUrl?`<a href="${card.termsUrl}" target="_blank" class="btn btn-ghost btn-full" style="text-align:center;text-decoration:none;margin-bottom:12px">📄 View Terms & Conditions</a>`:''}
+    <button class="btn btn-ghost btn-full" onclick="navigate('scan')">📷 Scan Another Card</button>
+  `;
+}
+
+function activateBulk(id) {
+  window._bulkCardId = id;
+  window._bulkType = 'gold';
+  navigate('new-card');
+}
+
+// ─── RECORD USE ───────────────────────────────────────────────────────────────
+async function renderUse() {
+  const content = document.getElementById('main-content');
+  content.innerHTML = loading();
+  try {
+    const cards = (await api('GET','/cards')).filter(c=>c.isValid);
+    _cachedCards = cards;
+    content.innerHTML = `
+      <div class="section-title">Record OPD / USG Use</div>
+      <div class="card">
+        <div class="form-group">
+          <div class="form-label">Select Card</div>
+          <select class="form-select" id="use-card-select" onchange="loadCardForUse()">
+            <option value="">-- Select Health Card --</option>
+            ${cards.map(c=>`<option value="${c.id}">${c.id} - ${c.patients[0]?.name||'?'} (${c.type})</option>`).join('')}
+          </select>
+        </div>
+        <div id="use-card-detail" style="display:none">
+          <div class="form-group">
+            <div class="form-label">Patient Name</div>
+            <select class="form-select" id="use-patient-select"></select>
+          </div>
+          <div class="form-group">
+            <div class="form-label">Service Type</div>
+            <div class="type-toggle">
+              <button class="type-btn active" id="use-opd" onclick="selectService('opd')">🏥 OPD</button>
+              <button class="type-btn" id="use-usg" onclick="selectService('usg')">📡 USG</button>
+            </div>
+          </div>
+          <div class="form-group">
+            <div class="form-label">Number Used Today</div>
+            <input class="form-input" id="use-count" type="number" value="1" min="1" max="10">
+          </div>
+          <div id="use-remaining" class="card" style="background:var(--bg3)"></div>
+          <button class="btn btn-success btn-full mt12" onclick="submitUse()">✅ Confirm Use</button>
+        </div>
+      </div>`;
+  } catch {}
+}
+
+function loadCardForUse() {
+  const id = document.getElementById('use-card-select').value;
+  const detail = document.getElementById('use-card-detail');
+  if (!id) { detail.style.display='none'; return; }
+  const card = _cachedCards.find(c=>c.id===id);
+  if (!card) return;
+  detail.style.display = 'block';
+  document.getElementById('use-patient-select').innerHTML =
+    card.patients.map((p,i)=>`<option value="${i}">${p.name}</option>`).join('');
+  selectService('opd');
+  updateUseRemaining();
+}
+
+function selectService(s) {
+  _selectedService = s;
+  document.getElementById('use-opd').classList.toggle('active', s==='opd');
+  document.getElementById('use-usg').classList.toggle('active', s==='usg');
+  updateUseRemaining();
+}
+
+function updateUseRemaining() {
+  const id = document.getElementById('use-card-select')?.value;
+  const card = _cachedCards.find(c=>c.id===id);
+  if (!card) return;
+  document.getElementById('use-remaining').innerHTML = `
+    <div class="grid2">
+      <div class="text-sm"><span class="text-xs">OPD Remaining:</span><br><strong style="color:var(--accent)">${card.maxOPD-card.opdUsed}</strong></div>
+      <div class="text-sm"><span class="text-xs">USG Remaining:</span><br><strong style="color:var(--gold)">${card.maxUSG-card.usgUsed}</strong></div>
+    </div>`;
+}
+
+async function submitUse() {
+  const cardId = document.getElementById('use-card-select').value;
+  const patIdx = parseInt(document.getElementById('use-patient-select').value);
+  const count = parseInt(document.getElementById('use-count').value)||1;
+  const card = _cachedCards.find(c=>c.id===cardId);
+  if (!card) return;
+  const patientName = card.patients[patIdx]?.name||'Unknown';
+  try {
+    await api('POST',`/cards/${cardId}/use`,{ serviceType:_selectedService, count, patientName, doneBy:currentRole });
+    toast(`✅ Recorded ${count} ${_selectedService.toUpperCase()} for ${patientName}`);
+    renderUse();
+  } catch {}
+}
+
+// ─── RECORD USE MODAL ─────────────────────────────────────────────────────────
+async function openRecordUse(cardId) {
+  const card = await api('GET',`/cards/${cardId}`);
+  if (!card) return;
+  const body = document.getElementById('gen-modal-body');
+  _mService = 'opd';
+  body.innerHTML = `
+    <div class="modal-handle"></div>
+    <div class="section-title">Record Use – ${cardId}</div>
+    <div class="form-group">
+      <div class="form-label">Patient</div>
+      <select class="form-select" id="m-patient">
+        ${card.patients.map((p,i)=>`<option value="${i}">${p.name}</option>`).join('')}
+      </select>
+    </div>
+    <div class="form-group">
+      <div class="form-label">Service</div>
+      <div class="type-toggle">
+        <button class="type-btn active" id="m-opd" onclick="mSelectSvc('opd')">🏥 OPD</button>
+        <button class="type-btn" id="m-usg" onclick="mSelectSvc('usg')">📡 USG</button>
+      </div>
+    </div>
+    <div class="form-group">
+      <div class="form-label">Count</div>
+      <input class="form-input" id="m-count" type="number" value="1" min="1">
+    </div>
+    <div class="grid2" style="margin-bottom:16px">
+      <div class="stat-box"><div class="stat-num" style="color:var(--accent)">${card.maxOPD-card.opdUsed}</div><div class="stat-label">OPD Left</div></div>
+      <div class="stat-box"><div class="stat-num" style="color:var(--gold)">${card.maxUSG-card.usgUsed}</div><div class="stat-label">USG Left</div></div>
+    </div>
+    <button class="btn btn-success btn-full" onclick="confirmModalUse('${cardId}')">✅ Confirm</button>
+    <button class="btn btn-ghost btn-full mt8" onclick="closeModal('gen-modal')">Cancel</button>`;
+  document.getElementById('gen-modal').classList.add('active');
+}
+
+function mSelectSvc(s) {
+  _mService = s;
+  document.getElementById('m-opd').classList.toggle('active',s==='opd');
+  document.getElementById('m-usg').classList.toggle('active',s==='usg');
+}
+
+async function confirmModalUse(cardId) {
+  const patIdx = parseInt(document.getElementById('m-patient').value);
+  const count = parseInt(document.getElementById('m-count').value)||1;
+  try {
+    const r = await api('POST',`/cards/${cardId}/use`,{
+      serviceType: _mService, count,
+      patientName: document.getElementById('m-patient').options[document.getElementById('m-patient').selectedIndex]?.text,
+      doneBy: currentRole
+    });
+    closeModal('gen-modal');
+    toast(`✅ ${count} ${_mService.toUpperCase()} recorded`);
+    // Refresh current view
+    if (currentPage==='scan-result') showScanResult(r.card, null);
+    else viewCard(cardId);
+  } catch {}
+}
+
+// ─── REPORTS ──────────────────────────────────────────────────────────────────
+async function renderReports() {
+  const content = document.getElementById('main-content');
+  content.innerHTML = loading();
+  try {
+    const stats = await api('GET','/stats');
+    content.innerHTML = `
+      <div class="section-title">Reports & Analytics</div>
+      <div class="grid2" style="margin-bottom:16px">
+        <div class="stat-box"><div class="stat-num" style="color:var(--accent)">${stats.total}</div><div class="stat-label">Total Cards</div></div>
+        <div class="stat-box"><div class="stat-num" style="color:var(--success)">${stats.valid}</div><div class="stat-label">Active</div></div>
+        <div class="stat-box"><div class="stat-num" style="color:var(--gold)">${stats.gold}</div><div class="stat-label">Gold</div></div>
+        <div class="stat-box"><div class="stat-num" style="color:var(--silver2)">${stats.silver}</div><div class="stat-label">Silver</div></div>
+        <div class="stat-box"><div class="stat-num" style="color:var(--danger)">${stats.expired}</div><div class="stat-label">Expired</div></div>
+      </div>
+      <div class="card" style="margin-bottom:12px">
+        <div class="section-title">Service Usage Totals</div>
+        <div class="grid2">
+          <div class="stat-box"><div class="stat-num" style="color:var(--accent)">${stats.opdUsed}</div><div class="stat-label">Total OPD Used</div></div>
+          <div class="stat-box"><div class="stat-num" style="color:var(--gold)">${stats.usgUsed}</div><div class="stat-label">Total USG Used</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="section-title">Recent Activity</div>
+        ${stats.recentLogs.length?stats.recentLogs.map(l=>`
+          <div class="use-log-item ${l.service_type}">
+            <div style="display:flex;justify-content:space-between">
+              <span class="fw600">${l.service_type.toUpperCase()} × ${l.count}</span>
+              <span class="text-xs">${formatDate(l.log_date)}</span>
+            </div>
+            <div class="text-xs">${l.patient_name||'—'} · Card: ${l.card_id}</div>
+          </div>`).join('')
+          :`<div class="p-empty"><p>No activity recorded yet</p></div>`}
+      </div>`;
+  } catch {}
+}
+
+// ─── UTILS ────────────────────────────────────────────────────────────────────
+function formatDate(d) {
+  if (!d) return '—';
+  return new Date(d).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
+}
+function getNextYear() {
+  const d = new Date(); d.setFullYear(d.getFullYear()+1);
+  return d.toISOString().split('T')[0];
+}
+
+// ─── ICONS ───────────────────────────────────────────────────────────────────
+function homeIcon(){return`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>`}
+function cardsIcon(){return`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>`}
+function bulkIcon(){return`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><path d="M3 17h4v4H3zm2-4h2"/></svg>`}
+function scanIcon(){return`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 7 23 1 17 1"/><line x1="23" y1="1" x2="16" y2="8"/><polyline points="1 17 1 23 7 23"/><line x1="1" y1="23" x2="8" y2="16"/><line x1="7" y1="8" x2="17" y2="8"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="7" y1="16" x2="17" y2="16"/><line x1="7" y1="8" x2="7" y2="16"/><line x1="17" y1="8" x2="17" y2="16"/></svg>`}
+function addIcon(){return`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>`}
+function reportIcon(){return`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>`}
+function useIcon(){return`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>`}
+
+// ─── INIT ────────────────────────────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', () => {
+  setTimeout(() => {
+    document.getElementById('splash').style.opacity = '0';
+    setTimeout(() => {
+      document.getElementById('splash').style.display = 'none';
+      document.getElementById('app').style.display = 'flex';
+      renderNav(); navigate('home');
+    }, 500);
+  }, 1500);
+});
+
+document.querySelectorAll('.modal-bg').forEach(bg => {
+  bg.addEventListener('click', e => { if(e.target===bg) bg.classList.remove('active'); });
+});
+</script>
+</body>
+</html>

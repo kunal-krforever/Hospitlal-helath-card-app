@@ -1,0 +1,26 @@
+{
+  "name": "healthcard-pro",
+  "version": "1.0.0",
+  "description": "HealthCard Pro - Hospital Health Card Management System",
+  "private": true,
+  "scripts": {
+    "start-api": "cd backend && npm start",
+    "dev-api": "cd backend && npm run dev",
+    "install-all": "npm install && cd backend && npm install",
+    "android-init": "npx cap add android",
+    "android-sync": "npx cap sync android",
+    "android-open": "npx cap open android",
+    "android-run": "npx cap run android",
+    "build-apk": "cd android && ./gradlew assembleDebug",
+    "build-apk-release": "cd android && ./gradlew assembleRelease"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.0.0",
+    "@capacitor/camera": "^6.0.0",
+    "@capacitor/core": "^6.0.0",
+    "@capacitor/splash-screen": "^6.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.0.0"
+  }
+}

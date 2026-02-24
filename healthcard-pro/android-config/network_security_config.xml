@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Place this file at: android/app/src/main/res/xml/network_security_config.xml -->
+<!-- Reference in AndroidManifest.xml:  android:networkSecurityConfig="@xml/network_security_config" -->
+<network-security-config>
+    <!-- Allow local hospital network connections (HTTP) -->
+    <domain-config cleartextTrafficPermitted="true">
+        <!-- Local network ranges for hospital intranet -->
+        <domain includeSubdomains="true">192.168.1.100</domain>
+        <domain includeSubdomains="true">192.168.0.1</domain>
+        <domain includeSubdomains="true">10.0.0.1</domain>
+        <domain includeSubdomains="true">localhost</domain>
+        <domain includeSubdomains="true">10.0.2.2</domain>
+    </domain-config>
+</network-security-config>
